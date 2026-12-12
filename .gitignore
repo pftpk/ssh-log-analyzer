@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Exceção: log de exemplo fictício
+!samples/auth_sample.log
