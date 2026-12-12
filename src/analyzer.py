@@ -1,7 +1,7 @@
 import re
+import argparse
 
 FAILURE_THRESHOLD = 5
-
 
 def extract_ip(line):
     """Return the source IP of a failed login line, or None."""
@@ -11,7 +11,6 @@ def extract_ip(line):
     if match:
         return match.group(1)
     return None
-
 
 def count_failures(path):
     """Read the log file and count failed attempts per IP."""
@@ -23,7 +22,6 @@ def count_failures(path):
                 counts[ip] = counts.get(ip, 0) + 1
     return counts
 
-
 def print_report(counts, threshold):
     """Print a table of IPs sorted by number of failures."""
     print(f"{'IP address':<20}{'Failures':<10}Status")
@@ -31,11 +29,21 @@ def print_report(counts, threshold):
         status = "SUSPICIOUS" if failures > threshold else "ok"
         print(f"{ip:<20}{failures:<10}{status}")
 
-
 def main():
-    counts = count_failures("samples/auth_sample.log")
-    print_report(counts, FAILURE_THRESHOLD)
+    parser = argparse.ArgumentParser(
+        description="Analyze SSH auth logs and flag possible brute-force attempts."
+    )
+    parser.add_argument("logfile", help="path to the auth log file")
+    parser.add_argument(
+        "--threshold",
+        type=int,
+        default=FAILURE_THRESHOLD,
+        help="failures above this number are flagged as suspicious",
+    )
+    args = parser.parse_args()
 
+    counts = count_failures(args.logfile)
+    print_report(counts, args.threshold)
 
 if __name__ == "__main__":
     main()
