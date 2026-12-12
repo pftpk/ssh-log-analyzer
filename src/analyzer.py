@@ -2,18 +2,40 @@ import re
 
 FAILURE_THRESHOLD = 5
 
-counts = {}
 
-with open("samples/auth_sample.log", "r", encoding="utf-8") as log_file:
-    for line in log_file:
-        if "Failed password" in line:
-            match = re.search(r"from (\S+) port", line)
-            if match:
-                ip = match.group(1)
+def extract_ip(line):
+    """Return the source IP of a failed login line, or None."""
+    if "Failed password" not in line:
+        return None
+    match = re.search(r"from (\S+) port", line)
+    if match:
+        return match.group(1)
+    return None
+
+
+def count_failures(path):
+    """Read the log file and count failed attempts per IP."""
+    counts = {}
+    with open(path, "r", encoding="utf-8") as log_file:
+        for line in log_file:
+            ip = extract_ip(line)
+            if ip:
                 counts[ip] = counts.get(ip, 0) + 1
+    return counts
 
-print(f"{'IP address':<20}{'Failures':<10}Status")
 
-for ip, failures in sorted(counts.items(), key=lambda pair: pair[1], reverse=True):
-    status = "SUSPICIOUS" if failures > FAILURE_THRESHOLD else "ok"
-    print(f"{ip:<20}{failures:<10}{status}")
+def print_report(counts, threshold):
+    """Print a table of IPs sorted by number of failures."""
+    print(f"{'IP address':<20}{'Failures':<10}Status")
+    for ip, failures in sorted(counts.items(), key=lambda pair: pair[1], reverse=True):
+        status = "SUSPICIOUS" if failures > threshold else "ok"
+        print(f"{ip:<20}{failures:<10}{status}")
+
+
+def main():
+    counts = count_failures("samples/auth_sample.log")
+    print_report(counts, FAILURE_THRESHOLD)
+
+
+if __name__ == "__main__":
+    main()
